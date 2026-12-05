@@ -1,0 +1,8 @@
+{
+  "id": "INC-001",
+  "title": "Discounts are far too large",
+  "severity": "high",
+  "description": "A 10% discount on a 200.00 order returns 190.00 instead of 180.00.",
+  "logs": "apply_discount(200.0, 10) -> 190.0 (expected 180.0)",
+  "suspected_area": "app/pricing.py"
+}

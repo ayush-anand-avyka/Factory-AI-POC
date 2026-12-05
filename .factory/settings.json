@@ -1,0 +1,37 @@
+{
+  "permissionRules": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "block-git-push",
+        "decision": "block",
+        "match": { "prefix": ["git", "push"] },
+        "reason": "Pushes only happen via the human-approved adapter",
+        "tests": {
+          "match": ["git push origin main", "git push"],
+          "noMatch": ["git status", "git diff"]
+        }
+      },
+      {
+        "id": "block-rm-rf",
+        "decision": "block",
+        "match": { "prefix": ["rm", "-rf"] },
+        "reason": "No recursive force deletes",
+        "tests": {
+          "match": ["rm -rf /tmp/x"],
+          "noMatch": ["rm file.txt"]
+        }
+      },
+      {
+        "id": "ask-pip-install",
+        "decision": "ask",
+        "match": { "prefix": ["pip", "install"] },
+        "reason": "No new dependencies without a look",
+        "tests": {
+          "match": ["pip install requests"],
+          "noMatch": ["pip list"]
+        }
+      }
+    ]
+  }
+}

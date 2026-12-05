@@ -1,0 +1,25 @@
+# Copy to .gitlab-ci.yml. Local: gitlab-ci-local test
+stages: [test, review]
+
+test:
+  stage: test
+  image: python:3.12
+  script:
+    - pip install -r requirements.txt
+    - python -m pytest -q
+
+droid-review:
+  stage: review
+  image: node:22
+  needs: [test]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - curl -fsSL https://app.factory.ai/cli | sh
+    - export PATH="$HOME/.local/bin:$PATH"   # VERIFY install location
+    - droid exec "Review the changes on this branch. Report risks only."
+  # FACTORY_API_KEY: masked CI/CD variable.
+
+# Official component (needs masked FACTORY_API_KEY and GITLAB_TOKEN):
+# include:
+#   - component: gitlab.com/factory-components/droid-action/templates/droid-review@main   # VERIFY exact form

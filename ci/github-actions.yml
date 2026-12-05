@@ -1,0 +1,29 @@
+# Copy to .github/workflows/incident-fix.yml. Local test: act pull_request --secret-file .secrets
+name: droid-incident-fix
+on:
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt && python -m pytest -q
+  droid-review:
+    # Read-only review: no --auto flag. Needs repo secret FACTORY_API_KEY.
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: curl -fsSL https://app.factory.ai/cli | sh
+      - run: droid exec "Review the changes on this branch vs origin/main. Report risks only."
+        env:
+          FACTORY_API_KEY: ${{ secrets.FACTORY_API_KEY }}
+  # Official PR review action (permissions per docs: contents read, id-token write, checks write):
+  #   - uses: Factory-AI/droid-action@main
+  #     with: { factory_api_key: "${{ secrets.FACTORY_API_KEY }}", automatic_review: "true" }

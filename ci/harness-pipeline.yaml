@@ -1,0 +1,48 @@
+# Harness CI skeleton. VERIFY every field against developer.harness.io before use.
+# Module: CI. Secrets: Harness secrets manager (never inline). Promote to a Step Group template later.
+pipeline:
+  name: droid-incident-fix
+  identifier: droid_incident_fix
+  projectIdentifier: <PROJECT>
+  orgIdentifier: <ORG>
+  properties:
+    ci:
+      codebase:
+        connectorRef: <GIT_CONNECTOR>
+        repoName: <REPO>
+        build: <+input>
+  stages:
+    - stage:
+        name: test-and-review
+        identifier: test_and_review
+        type: CI
+        spec:
+          cloneCodebase: true
+          platform: { os: Linux, arch: Amd64 }
+          runtime: { type: Cloud, spec: {} }   # or a local delegate/Docker runner
+          execution:
+            steps:
+              - step:
+                  type: Run
+                  name: tests
+                  identifier: tests
+                  spec:
+                    shell: Sh
+                    image: python:3.12
+                    command: |
+                      pip install -r requirements.txt
+                      python -m pytest -q
+              - step:
+                  type: Run
+                  name: droid_review
+                  identifier: droid_review
+                  spec:
+                    shell: Sh
+                    image: node:22
+                    envVariables:
+                      FACTORY_API_KEY: <+secrets.getValue("factory_api_key")>
+                    command: |
+                      curl -fsSL https://app.factory.ai/cli | sh
+                      droid exec "Review the changes on this branch. Report risks only."
+    # Next: add an Approval stage (HarnessApproval) before any write-capable step,
+    # and an OPA policy that fails pipelines lacking it.
