@@ -1,15 +1,13 @@
 {
-  "hooks": {
-    "PreToolUse": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python hooks/guard.py",
-            "timeout": 10
-          }
-        ]
-      }
-    ]
-  }
+  "PreToolUse": [
+    {
+      "hooks": [
+        {
+          "type": "command",
+          "command": "python hooks/guard.py",
+          "timeout": 10
+        }
+      ]
+    }
+  ]
 }

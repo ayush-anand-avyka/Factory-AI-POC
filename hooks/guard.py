@@ -5,9 +5,14 @@ field names (VERIFY: payload shape). Adjust extract_paths() if needed.
 """
 import json
 import os
+import re
 import sys
 
 PROTECTED = (".github", ".gitlab-ci.yml", ".harness", ".factory", "ci", "tests")
+WRITE_HINT = re.compile(
+    r"tools\.(Edit|Create|Write|ApplyPatch)|\b(rm|del|mv|move|sed -i|Set-Content|Out-File|Remove-Item|git checkout|git restore)\b|>>?\s*\S",
+    re.I,
+)
 
 
 def extract_paths(payload: dict) -> list[str]:
@@ -33,9 +38,20 @@ def main() -> int:
         payload = json.loads(raw)
     except json.JSONDecodeError:
         return 0
-    for p in extract_paths(payload):
+    read_only = payload.get("tool_name") in ("Read", "LS", "Grep", "Glob")
+    for p in ([] if read_only else extract_paths(payload)):
         if is_protected(p):
             print(f"guard: edit to protected path blocked: {p}", file=sys.stderr)
+            return 2
+    # Script/Execute tools carry paths inside text. Heuristic: a protected path
+    # plus a write-like verb in the same text. Reads (e.g. `pytest tests/`) pass.
+    ti = payload.get("tool_input") or {}
+    text = " ".join(str(ti.get(k, "")) for k in ("script", "command"))
+    if text.strip():
+        norm = text.replace("\\", "/")
+        hit = next((p for p in PROTECTED if re.search(rf"(^|[\s'\"/]){re.escape(p)}(/|\b)", norm)), None)
+        if hit and WRITE_HINT.search(norm):
+            print(f"guard: write-like command touching protected path blocked: {hit}", file=sys.stderr)
             return 2
     return 0
 
